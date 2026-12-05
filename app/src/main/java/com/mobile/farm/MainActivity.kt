@@ -6,9 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +45,7 @@ import com.mobile.farm.visit.Visit
 import com.mobile.farm.visit.VisitsScreen
 import com.mobile.farm.visit.VisitsDatabase
 import com.mobile.farm.visit.VisitDao
-import com.mobile.farm.fruit.FruitsScreen
+import com.mobile.farm.settings.SettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -57,7 +55,7 @@ import java.net.URL
 object FarmHome
 
 @Serializable
-object FruitsList
+object Settings
 
 val seedTrees = listOf(
     Tree(id = 1, type = "Apple"),
@@ -119,7 +117,7 @@ fun FarmNavHost(
             FarmScreen(
                 onVisitsClick = {navController.navigate(VisitsList)},
                 onTreesClick = {navController.navigate(TreesList)},
-                onFruitsClick = {navController.navigate((FruitsList))},
+                onSettingsClick = {navController.navigate((Settings))},
                 modifier = modifier
             )
         }
@@ -144,8 +142,8 @@ fun FarmNavHost(
             )
         }
 
-        composable<FruitsList> {
-            FruitsScreen(
+        composable<Settings> {
+            SettingsScreen(
                 onNavigateBack = {navController.popBackStack()}
             )
         }
@@ -171,7 +169,7 @@ fun FarmNavHost(
 fun FarmScreen(
     onVisitsClick: () -> Unit,
     onTreesClick: () -> Unit,
-    onFruitsClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier
 ) {
     var temperature by remember { mutableStateOf("Loading ... ") }
@@ -217,32 +215,20 @@ fun FarmScreen(
         }
 
         Button(
-            onClick = onFruitsClick,
+            onClick = onSettingsClick,
             shape = RoundedCornerShape(4.dp),
             modifier = Modifier.padding(10.dp).width(160.dp)
             ) {
-            Text("Fruits")
-        }
-
-        Button(
-            onClick = {},
-            shape = RoundedCornerShape(4.dp),
-            modifier = Modifier.padding(10.dp).width(160.dp)
-        ) {
             Text("Settings")
         }
     }
 }
 
-suspend fun fetchTemperature(): String {
+suspend fun fetchTemperature(ladtitude: Double, longtitude: Double): String {
     return withContext(Dispatchers.IO) {
         try {
-            val url = "https://api.open-meteo.com/v1/forecast?latitude=11.13278&longitude=106.60833&current=temperature_2m"
-
-            // Read the JSON response from the URL
+            val url = "https://api.open-meteo.com/v1/forecast?latitude=$ladtitude&longitude=$longtitude&current=temperature_2m"
             val response = URL(url).readText()
-
-            // Parse the JSON string
             val jsonObject = JSONObject(response)
             val currentObj = jsonObject.getJSONObject("current")
             val temp = currentObj.getDouble("temperature_2m")
