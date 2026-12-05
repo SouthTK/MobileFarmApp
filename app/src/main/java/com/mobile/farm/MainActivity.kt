@@ -28,6 +28,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
 
 import kotlinx.serialization.Serializable
 
@@ -56,6 +58,8 @@ object FarmHome
 
 @Serializable
 object Settings
+//private val SETTINGS_KEY = stringPreferencesKey("settings")
+val Context.dataStore by preferencesDataStore(name = "settings")
 
 val seedTrees = listOf(
     Tree(id = 1, type = "Apple"),
@@ -144,6 +148,7 @@ fun FarmNavHost(
 
         composable<Settings> {
             SettingsScreen(
+                onCityChange = {},
                 onNavigateBack = {navController.popBackStack()}
             )
         }
@@ -173,7 +178,10 @@ fun FarmScreen(
     modifier: Modifier
 ) {
     var temperature by remember { mutableStateOf("Loading ... ") }
-    LaunchedEffect(Unit) { temperature = fetchTemperature() }
+    LaunchedEffect(Unit) {
+        temperature = fetchTemperature(latitude = 11.13278, longitude = 106.60833)
+        // fix to get from a stable storage...
+    }
 
     Column(
         modifier = modifier,
@@ -224,10 +232,10 @@ fun FarmScreen(
     }
 }
 
-suspend fun fetchTemperature(ladtitude: Double, longtitude: Double): String {
+suspend fun fetchTemperature(latitude: Double, longitude: Double): String {
     return withContext(Dispatchers.IO) {
         try {
-            val url = "https://api.open-meteo.com/v1/forecast?latitude=$ladtitude&longitude=$longtitude&current=temperature_2m"
+            val url = "https://api.open-meteo.com/v1/forecast?latitude=$latitude&longitude=$longitude&current=temperature_2m"
             val response = URL(url).readText()
             val jsonObject = JSONObject(response)
             val currentObj = jsonObject.getJSONObject("current")

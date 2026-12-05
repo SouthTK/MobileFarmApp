@@ -11,13 +11,14 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun SettingsScreen(
+    onCityChange: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     Text ("Current Settings")
     Text ("Current location: _______")
 
     Button(
-        onClick = {}, // change current location, longitude and latitude in some persistent data
+        onClick = onCityChange, // change current location, longitude and latitude in some persistent data
         shape = RoundedCornerShape(4.dp),
         modifier = Modifier.padding(10.dp).width(160.dp)
     ) {
