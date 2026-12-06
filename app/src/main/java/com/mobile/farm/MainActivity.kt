@@ -48,7 +48,13 @@ import com.mobile.farm.visit.VisitsScreen
 import com.mobile.farm.visit.VisitsDatabase
 import com.mobile.farm.visit.VisitDao
 import com.mobile.farm.settings.SettingsScreen
+import com.mobile.farm.settings.LAST_CITY_KEY
+import com.mobile.farm.settings.LATITUDE_KEY
+import com.mobile.farm.settings.LONGITUDE_KEY
+import com.mobile.farm.settings.SavedLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
@@ -84,6 +90,13 @@ class MainActivity : ComponentActivity() {
         val visitDb = VisitsDatabase.getInstance(applicationContext)
         val visitDao = visitDb.visitDao()
 
+        val savedLocation = runBlocking {
+            val city = dataStore.data.first()[LAST_CITY_KEY] ?: "None"
+            val latitude = dataStore.data.first()[LATITUDE_KEY] ?: 0.0
+            val longitude = dataStore.data.first()[LONGITUDE_KEY] ?: 0.0
+            SavedLocation(city = city, latitude = latitude, longitude = longitude)
+        }
+
         enableEdgeToEdge()
         setContent {
             FarmTheme {
@@ -91,7 +104,8 @@ class MainActivity : ComponentActivity() {
                     FarmNavHost(
                         modifier = Modifier.fillMaxSize().padding(innerPadding),
                         treeDao = treeDao,
-                        visitDao = visitDao
+                        visitDao = visitDao,
+                        savedLocation = savedLocation
                     )
                 }
             }
@@ -103,7 +117,8 @@ class MainActivity : ComponentActivity() {
 fun FarmNavHost(
     modifier: Modifier,
     treeDao: TreeDao,
-    visitDao: VisitDao
+    visitDao: VisitDao,
+    savedLocation: SavedLocation
 ) {
     //Remove later
     LaunchedEffect(Unit) {
@@ -122,6 +137,7 @@ fun FarmNavHost(
                 onVisitsClick = {navController.navigate(VisitsList)},
                 onTreesClick = {navController.navigate(TreesList)},
                 onSettingsClick = {navController.navigate((Settings))},
+                savedLocation = savedLocation,
                 modifier = modifier
             )
         }
@@ -175,12 +191,15 @@ fun FarmScreen(
     onVisitsClick: () -> Unit,
     onTreesClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    savedLocation: SavedLocation,
     modifier: Modifier
 ) {
     var temperature by remember { mutableStateOf("Loading ... ") }
-    LaunchedEffect(Unit) {
-        temperature = fetchTemperature(latitude = 11.13278, longitude = 106.60833)
-        // fix to get from a stable storage...
+    LaunchedEffect(Unit) { //  rerun after change?
+        temperature = fetchTemperature(
+            latitude = savedLocation.latitude,
+            longitude = savedLocation.longitude
+        )
     }
 
     Column(
@@ -195,7 +214,7 @@ fun FarmScreen(
             )
 
         Text(
-            text = "Location:  ",
+            text = "Location: ${savedLocation.city}",
             modifier = Modifier.align(Alignment.Start)
                 .padding(start = 30.dp, end = 30.dp, bottom = 10.dp)
         )
