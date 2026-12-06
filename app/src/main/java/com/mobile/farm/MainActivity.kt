@@ -53,8 +53,8 @@ import com.mobile.farm.settings.LATITUDE_KEY
 import com.mobile.farm.settings.LONGITUDE_KEY
 import com.mobile.farm.settings.SavedLocation
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
@@ -64,7 +64,7 @@ object FarmHome
 
 @Serializable
 object Settings
-//private val SETTINGS_KEY = stringPreferencesKey("settings")
+
 val Context.dataStore by preferencesDataStore(name = "settings")
 
 val seedTrees = listOf(
@@ -90,15 +90,24 @@ class MainActivity : ComponentActivity() {
         val visitDb = VisitsDatabase.getInstance(applicationContext)
         val visitDao = visitDb.visitDao()
 
-        val savedLocation = runBlocking {
-            val city = dataStore.data.first()[LAST_CITY_KEY] ?: "None"
-            val latitude = dataStore.data.first()[LATITUDE_KEY] ?: 0.0
-            val longitude = dataStore.data.first()[LONGITUDE_KEY] ?: 0.0
-            SavedLocation(city = city, latitude = latitude, longitude = longitude)
+        val savedLocationFlow: Flow<SavedLocation> = dataStore.data.map { prefs ->
+            SavedLocation(
+                city = prefs[LAST_CITY_KEY] ?: "None",
+                latitude = prefs[LATITUDE_KEY] ?: 0.0,
+                longitude = prefs[LONGITUDE_KEY] ?: 0.0
+            )
         }
 
         enableEdgeToEdge()
         setContent {
+            val savedLocation by savedLocationFlow.collectAsState(
+                initial = SavedLocation(
+                    city = "None",
+                    latitude = 0.0,
+                    longitude = 0.0
+                )
+            )
+
             FarmTheme {
                 Scaffold { innerPadding ->
                     FarmNavHost(
@@ -195,7 +204,7 @@ fun FarmScreen(
     modifier: Modifier
 ) {
     var temperature by remember { mutableStateOf("Loading ... ") }
-    LaunchedEffect(Unit) { //  rerun after change?
+    LaunchedEffect(savedLocation) {
         temperature = fetchTemperature(
             latitude = savedLocation.latitude,
             longitude = savedLocation.longitude
